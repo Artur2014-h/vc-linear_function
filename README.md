@@ -48,42 +48,6 @@ python python/linear_function.py
 python python/test_linear3.py
 ```
 
-### Rust-версия
-
-Нужны:
-
-- Rust 1.95 или новее;
-- Visual Studio Build Tools 2022 с workload **Desktop development with C++**.
-
-Дважды щёлкните `rust/run_rust.bat` — он сам подготовит окружение Visual Studio.
-Или вручную:
-
-```cmd
-cd rust
-cargo run --release
-```
-
-После сборки можно запускать `rust\target\release\linear_function.exe` напрямую,
-без терминала и без Visual Studio.
-
-Тесты:
-
-```cmd
-cd rust
-cargo test
-```
-
-## Публикация на GitHub
-
-1. Создайте репозиторий и загрузите содержимое этой папки в корень ветки `main`.
-2. В настройках репозитория откройте **Pages** → **Build and deployment**.
-3. Выберите **Deploy from a branch**, ветку `main` и папку `/ (root)`.
-4. Сохраните. Через несколько минут сайт будет доступен по адресу
-   `https://<ваш-логин>.github.io/<имя-репозитория>/`.
-
-Сборка для GitHub Pages не нужна: `index.html` и `html/index.html` — статические файлы.
-Файл `.nojekyll` уже добавлен.
-
 ## Интерфейс
 
 Верхняя строка формы показывает текущее выражение, например `y = 2x + 3`,
