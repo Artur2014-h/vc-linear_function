@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Линейная функция y = kx + b</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --accent-border: #dbeafe;
+    --error: #b91c1c;
+    --error-soft: #fef2f2;
+    --error-border: #fecaca;
+    --grid: #e5e7eb;
+    --field-border: #d1d5db;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 390px minmax(0, 1fr);
+    height: 100vh;
+  }
+
+  .panel {
+    background: var(--panel);
+    padding: 20px 24px;
+    overflow-y: auto;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .subtitle {
+    margin: 1px 0 14px;
+    color: var(--muted);
+    font-size: 10px;
+  }
+
+  .caption {
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+
+  .formula-display {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 44px;
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--accent-border);
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: #1e3a8a;
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 19px;
+    font-weight: 700;
+    user-select: none;
+  }
+
+  .hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 9px;
+    line-height: 1.45;
+    white-space: pre-line;
+  }
+
+  .divider {
+    height: 1px;
+    border: 0;
+    background: #eef0f4;
+    margin: 8px 0 4px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 2px 0;
+  }
+
+  .row > span {
+    width: 28px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .row input {
+    width: 230px;
+    flex: 0 0 230px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--field-border);
+    border-radius: 6px;
+    background: #f9fafb;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+
+  .row input:focus {
+    border-color: var(--accent);
+    background: #f9fafb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .14);
+  }
+
+  .buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .buttons button {
+    height: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--accent);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s;
+  }
+
+  .buttons button:hover { background: var(--accent-dark); }
+  .buttons button:active { transform: translateY(1px); }
+
+  .result {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--accent-border);
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: #1e3a8a;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-line;
+    word-break: break-word;
+  }
+
+  .result.error {
+    background: var(--error-soft);
+    border-color: var(--error-border);
+    color: var(--error);
+  }
+
+  .result.muted {
+    background: #f9fafb;
+    border-color: var(--grid);
+    color: var(--muted);
+  }
+
+  .graph-wrap {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    padding: 18px;
+  }
+
+  #graph {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #ffffff;
+    border: 1px solid var(--grid);
+    border-radius: 6px;
+  }
+
+  @media (max-width: 900px) {
+    .app {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 420px;
+      height: auto;
+      min-height: 100vh;
+    }
+    .panel { padding: 20px; overflow: visible; }
+    .graph-wrap { height: 420px; padding: 0 18px 18px; }
+    .formula-display { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <h1 class="title">Линейная функция</h1>
+    <p class="subtitle">y = kx + b&nbsp;&nbsp;•&nbsp;&nbsp;вычисления и график</p>
+
+    <div class="caption">ФОРМУЛА</div>
+    <div id="formulaDisplay" class="formula-display" aria-label="Формула">y = 2x + 3</div>
+    <p class="hint">Формула только показывается.<br>k и b меняются в полях ниже.</p>
+
+    <hr class="divider">
+
+    <div class="caption">ПАРАМЕТРЫ</div>
+    <label class="row"><span>k =</span><input id="k" value="2" inputmode="text" spellcheck="false" autocomplete="off"></label>
+    <label class="row"><span>b =</span><input id="b" value="3" inputmode="decimal" spellcheck="false" autocomplete="off"></label>
+    <label class="row" style="margin-top:10px"><span>x =</span><input id="x" inputmode="decimal" spellcheck="false" autocomplete="off"></label>
+    <label class="row"><span>y =</span><input id="y" inputmode="decimal" spellcheck="false" autocomplete="off"></label>
+    <p class="hint" style="margin-top:8px">k — число или буква k · b — любое число<br>пустое b считается нулём</p>
+
+    <div class="buttons">
+      <button id="btnY" type="button">Найти y&nbsp;&nbsp;по x</button>
+      <button id="btnX" type="button">Найти x&nbsp;&nbsp;по y</button>
+      <button id="btnK" type="button">Найти k&nbsp;&nbsp;по x и y</button>
+    </div>
+
+    <div id="result" class="result info">Функция: y = 2x + 3
+Введите x, y или оба значения.</div>
+  </aside>
+
+  <main class="graph-wrap">
+    <canvas id="graph"></canvas>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var ACCENT = "#2563eb";
+  var GRID = "#e5e7eb";
+  var AXIS = "#4b5563";
+  var MUTED = "#6b7280";
+  var TEXT = "#111827";
+  var GUIDE = "#f59e0b";
+  var POINT = "#dc2626";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var el = {
+    formula: $("formulaDisplay"),
+    k: $("k"), b: $("b"),
+    x: $("x"), y: $("y"),
+    result: $("result"),
+    canvas: $("graph"),
+    btnY: $("btnY"), btnX: $("btnX"), btnK: $("btnK")
+  };
+  var ctx = el.canvas.getContext("2d");
+
+  var formula = { valid: false, k: null, b: 0 };
+  var kSolved = null;
+  var point = null;
+  var applyTimer = null;
+
+  // ------------------------------------------------------------ числа
+
+  function normalizeK(value) {
+    return value.trim().toLowerCase().replace(/к/g, "k").replace(/−/g, "-");
+  }
+
+  function normalizeNumber(value) {
+    return value.trim().replace(/−/g, "-").replace(/,/g, ".");
+  }
+
+  function fmtNum(value) {
+    if (Math.abs(value) < 5e-10) value = 0;
+    if (Math.abs(value) < 1e15 && Math.abs(value - Math.round(value)) < 1e-9) {
+      return String(Math.round(value));
+    }
+    return String(Number(value.toPrecision(10)));
+  }
+
+  function coefText(k) {
+    if (Math.abs(k - 1) < 1e-9) return "x";
+    if (Math.abs(k + 1) < 1e-9) return "-x";
+    return fmtNum(k) + "x";
+  }
+
+  function formulaText(k, b) {
+    if (Math.abs(k) < 5e-10) return "y = " + fmtNum(b);
+    var text = "y = " + coefText(k);
+    if (Math.abs(b) >= 5e-10) {
+      text += (b > 0 ? " + " : " - ") + fmtNum(Math.abs(b));
+    }
+    return text;
+  }
+
+  function parseNumber(raw, message) {
+    var s = raw.trim().replace(/\s+/g, "").replace(",", ".");
+    if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) throw new Error(message);
+    var value = Number(s);
+    if (!Number.isFinite(value)) throw new Error(message);
+    return value;
+  }
+
+  function readFormula() {
+    var kRaw = normalizeK(el.k.value);
+    var k;
+    if (!kRaw) throw new Error("Введите k — число или букву k.");
+    if (kRaw === "k") {
+      k = null;
+    } else {
+      k = parseNumber(kRaw, "В поле k должно быть число или буква k.");
+    }
+
+    var bRaw = normalizeNumber(el.b.value);
+    var b = 0;
+    if (bRaw && bRaw !== "+" && bRaw !== "-") {
+      b = parseNumber(bRaw, "В поле b должно быть число.");
+    }
+
+    return { k: k, b: b };
+  }
+
+  function readValue(name) {
+    var input = el[name];
+    var raw = input.value.trim().replace(/−/g, "-").replace(/,/g, ".");
+    if (!raw) throw new Error("Введите значение " + name + ".");
+    return parseNumber(raw, "«" + raw + "» — это не число.\nВведите число для " + name + ".");
+  }
+
+  // ------------------------------------------------------------ поля
+
+  var K_PREFIX = /^-?\d{0,9}([.,]\d{0,6})?$/;
+  function guardK(input) {
+    var last = input.value;
+    input.addEventListener("input", function () {
+      var value = input.value.trim();
+      if (value === "") { last = ""; return; }
+      var normalized = normalizeK(value);
+      if (normalized === "k") {
+        input.value = "k";
+        last = "k";
+        return;
+      }
+      if (K_PREFIX.test(value)) { last = value; return; }
+      input.value = last;
+    });
+  }
+
+  var B_PREFIX = /^-?\d{0,9}([.,]\d{0,6})?$/;
+  function guardB(input) {
+    var last = input.value;
+    input.addEventListener("input", function () {
+      var value = input.value.trim();
+      if (value === "") { last = ""; return; }
+      if (B_PREFIX.test(value)) { last = value; return; }
+      input.value = last;
+    });
+  }
+
+  // ------------------------------------------------------------ результат
+
+  function formulaDisplayText(k, b) {
+    if (k === null) {
+      if (Math.abs(b) < 5e-10) return "y = kx";
+      return "y = kx " + (b > 0 ? "+ " : "- ") + fmtNum(Math.abs(b));
+    }
+    return formulaText(k, b);
+  }
+
+  function updateFormulaDisplay() {
+    if (!formula.valid) {
+      el.formula.textContent = "y = kx + b";
+      return;
+    }
+    var k = formula.k !== null ? formula.k : kSolved;
+    el.formula.textContent = formulaDisplayText(k, formula.b);
+  }
+
+  function setResult(text, kind) {
+    el.result.textContent = text;
+    el.result.className = "result " + kind;
+  }
+
+  function applyNow() {
+    if (applyTimer) { clearTimeout(applyTimer); applyTimer = null; }
+    applyFormula(true);
+  }
+
+  function applyFormula(announce) {
+    try {
+      var parsed = readFormula();
+      var changed = !formula.valid || formula.k !== parsed.k || formula.b !== parsed.b;
+      formula = { valid: true, k: parsed.k, b: parsed.b };
+      if (changed) { kSolved = null; point = null; }
+      updateFormulaDisplay();
+      draw();
+      if (announce) {
+        if (parsed.k !== null) {
+          setResult("Функция: " + formulaText(parsed.k, parsed.b) +
+                    "\nВведите x, y или оба значения.", "info");
+        } else {
+          setResult("k пока неизвестен.\nВведите x и y и нажмите «Найти k».", "muted");
+        }
+      }
+      return formula;
+    } catch (err) {
+      formula = { valid: false, k: null, b: 0 };
+      kSolved = null;
+      point = null;
+      updateFormulaDisplay();
+      setResult(err.message, "error");
+      draw();
+      return null;
+    }
+  }
+
+  function ensureFormula() {
+    if (applyTimer) { clearTimeout(applyTimer); applyTimer = null; }
+    try {
+      var parsed = readFormula();
+      var changed = !formula.valid || formula.k !== parsed.k || formula.b !== parsed.b;
+      formula = { valid: true, k: parsed.k, b: parsed.b };
+      if (changed) { kSolved = null; point = null; updateFormulaDisplay(); draw(); }
+      return { k: parsed.k, b: parsed.b };
+    } catch (err) {
+      setResult(err.message, "error");
+      return null;
+    }
+  }
+
+  // ------------------------------------------------------------ действия
+
+  function findY() {
+    var f = ensureFormula();
+    if (!f) return;
+    var k = f.k !== null ? f.k : kSolved;
+    if (k === null) {
+      setResult("Сначала найдите k: введите x и y и нажмите «Найти k».", "error");
+      return;
+    }
+    var x;
+    try {
+      x = readValue("x");
+    } catch (err) {
+      setResult(err.message, "error");
+      return;
+    }
+    var y = k * x + f.b;
+    point = [x, y];
+    draw();
+    setResult("x = " + fmtNum(x) + "\ny = " + fmtNum(y), "info");
+  }
+
+  function findX() {
+    var f = ensureFormula();
+    if (!f) return;
+    var k = f.k !== null ? f.k : kSolved;
+    if (k === null) {
+      setResult("Сначала найдите k: введите x и y и нажмите «Найти k».", "error");
+      return;
+    }
+    var y;
+    try {
+      y = readValue("y");
+    } catch (err) {
+      setResult(err.message, "error");
+      return;
+    }
+    if (Math.abs(k) < 1e-12) {
+      if (Math.abs(y - f.b) < 1e-9) {
+        setResult("При k = 0 прямая горизонтальна: y = " + fmtNum(f.b) +
+                  ".\nПодходит любое x.", "muted");
+      } else {
+        setResult("При k = 0 значение y всегда равно " + fmtNum(f.b) +
+                  ".\nТакого x не существует.", "muted");
+      }
+      return;
+    }
+    var x = (y - f.b) / k;
+    point = [x, y];
+    draw();
+    setResult("y = " + fmtNum(y) + "\nx = " + fmtNum(x), "info");
+  }
+
+  function findK() {
+    var f = ensureFormula();
+    if (!f) return;
+    var x, y;
+    try {
+      x = readValue("x");
+      y = readValue("y");
+    } catch (err) {
+      setResult(err.message, "error");
+      return;
+    }
+
+    if (Math.abs(x) < 1e-12) {
+      if (f.k === null) {
+        setResult("При x = 0 коэффициент k не влияет на y.\nПопробуйте другой x.", "error");
+      } else {
+        setResult("k = " + fmtNum(f.k) + " (из формулы).\nПри x = 0 по точке k не определить.", "info");
+      }
+      return;
+    }
+
+    var kFound = (y - f.b) / x;
+    point = [x, y];
+
+    if (f.k === null) {
+      kSolved = kFound;
+      updateFormulaDisplay();
+      draw();
+      setResult("k = " + fmtNum(kFound) + "\nПрямая: " + formulaText(kFound, f.b), "info");
+    } else {
+      draw();
+      if (Math.abs(f.k * x + f.b - y) < 1e-9) {
+        setResult("k = " + fmtNum(kFound) + "\nТочка лежит на прямой " +
+                  formulaText(f.k, f.b) + ".", "info");
+      } else {
+        setResult("k = " + fmtNum(kFound) + "\nПо формуле k = " + fmtNum(f.k) +
+                  "; точка не лежит на прямой.", "info");
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ график
+
+  function niceStep(span, target) {
+    var raw = span / Math.max(1, target);
+    var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var candidates = [1, 2, 5, 10];
+    for (var i = 0; i < candidates.length; i++) {
+      if (raw <= candidates[i] * mag * (1 + 1e-9)) return candidates[i] * mag;
+    }
+    return 10 * mag;
+  }
+
+  function ticks(lo, hi, step) {
+    var first = Math.ceil(lo / step - 1e-9) * step;
+    var out = [];
+    for (var v = first; v <= hi + step * 1e-9; v += step) {
+      out.push(Math.round(v * 1e10) / 1e10);
+    }
+    return out;
+  }
+
+  function fmtTick(value) {
+    value = Math.round(value * 1e10) / 1e10;
+    if (Math.abs(value) < 1e-12) return "0";
+    return String(Number(value.toPrecision(6)));
+  }
+
+  function roundRect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function arrowHead(x, y, angle) {
+    var size = 10;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - size * Math.cos(angle - 0.45), y - size * Math.sin(angle - 0.45));
+    ctx.lineTo(x - size * Math.cos(angle + 0.45), y - size * Math.sin(angle + 0.45));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function currentLine() {
+    if (!formula.valid) {
+      return { k: null, b: 0, note: "Проверьте параметры —\nздесь появится график" };
+    }
+    if (formula.k !== null) {
+      return { k: formula.k, b: formula.b, note: "" };
+    }
+    if (kSolved !== null) {
+      return { k: kSolved, b: formula.b, note: "" };
+    }
+    return { k: null, b: 0, note: "k неизвестен.\nВведите x и y и нажмите «Найти k»" };
+  }
+
+  function draw() {
+    var w = el.canvas.clientWidth;
+    var h = el.canvas.clientHeight;
+    if (w < 80 || h < 80) return;
+
+    var dpr = window.devicePixelRatio || 1;
+    var bw = Math.max(1, Math.round(w * dpr));
+    var bh = Math.max(1, Math.round(h * dpr));
+    if (el.canvas.width !== bw || el.canvas.height !== bh) {
+      el.canvas.width = bw;
+      el.canvas.height = bh;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+
+    var line = currentLine();
+    var k = line.k;
+    var b = line.b;
+    var note = line.note;
+
+    var left = 64, right = 30, top = 30, bottom = 50;
+    var plotW = w - left - right;
+    var plotH = h - top - bottom;
+    if (plotW < 40 || plotH < 40) return;
+
+    var xs = [-10, 10];
+    var ys = k !== null ? [k * -10 + b, k * 10 + b] : [-10, 10];
+    if (point !== null) {
+      xs.push(point[0] - 4, point[0] + 4);
+      ys.push(point[1] - 4, point[1] + 4);
+    }
+
+    var xmin = Math.min.apply(null, xs);
+    var xmax = Math.max.apply(null, xs);
+    var ymin = Math.min.apply(null, ys);
+    var ymax = Math.max.apply(null, ys);
+
+    var padX = (xmax - xmin) * 0.08 || 1;
+    var padY = (ymax - ymin) * 0.08 || 1;
+    xmin -= padX; xmax += padX;
+    ymin -= padY; ymax += padY;
+
+    var scale = Math.min(plotW / (xmax - xmin), plotH / (ymax - ymin));
+    var xc = (xmin + xmax) / 2;
+    var yc = (ymin + ymax) / 2;
+    xmin = xc - plotW / scale / 2; xmax = xc + plotW / scale / 2;
+    ymin = yc - plotH / scale / 2; ymax = yc + plotH / scale / 2;
+
+    function sx(x) { return left + (x - xmin) * scale; }
+    function sy(y) { return top + (ymax - y) * scale; }
+
+    var stepX = niceStep(xmax - xmin, Math.max(3, Math.floor(plotW / 90)));
+    var stepY = niceStep(ymax - ymin, Math.max(3, Math.floor(plotH / 60)));
+    var ticksX = ticks(xmin, xmax, stepX);
+    var ticksY = ticks(ymin, ymax, stepY);
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = GRID;
+    for (var i = 0; i < ticksX.length; i++) {
+      var gx = sx(ticksX[i]);
+      ctx.beginPath();
+      ctx.moveTo(gx, top);
+      ctx.lineTo(gx, top + plotH);
+      ctx.stroke();
+    }
+    for (var j = 0; j < ticksY.length; j++) {
+      var gy = sy(ticksY[j]);
+      ctx.beginPath();
+      ctx.moveTo(left, gy);
+      ctx.lineTo(left + plotW, gy);
+      ctx.stroke();
+    }
+
+    var axisY = (ymin <= 0 && 0 <= ymax) ? sy(0) : top + plotH;
+    var axisX = (xmin <= 0 && 0 <= xmax) ? sx(0) : left;
+
+    ctx.strokeStyle = AXIS;
+    ctx.fillStyle = AXIS;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(left, axisY);
+    ctx.lineTo(left + plotW + 8, axisY);
+    ctx.stroke();
+    arrowHead(left + plotW + 12, axisY, 0);
+
+    ctx.beginPath();
+    ctx.moveTo(axisX, top + plotH);
+    ctx.lineTo(axisX, top - 8);
+    ctx.stroke();
+    arrowHead(axisX, top - 8, -Math.PI / 2);
+
+    ctx.font = "11px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText("x", left + plotW - 6, axisY - 14);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("y", axisX + 10, top + 4);
+
+    ctx.fillStyle = MUTED;
+    ctx.font = "9px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (var t = 0; t < ticksX.length; t++) {
+      ctx.fillText(fmtTick(ticksX[t]), sx(ticksX[t]), top + plotH + 8);
+    }
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (var u = 0; u < ticksY.length; u++) {
+      ctx.fillText(fmtTick(ticksY[u]), left - 8, sy(ticksY[u]));
+    }
+
+    if (k !== null) {
+      ctx.strokeStyle = ACCENT;
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(sx(xmin), sy(k * xmin + b));
+      ctx.lineTo(sx(xmax), sy(k * xmax + b));
+      ctx.stroke();
+    }
+
+    if (point !== null) {
+      var px = sx(point[0]);
+      var py = sy(point[1]);
+      if (px >= left - 60 && px <= left + plotW + 60 &&
+          py >= top - 60 && py <= top + plotH + 60) {
+        ctx.save();
+        ctx.strokeStyle = GUIDE;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, axisY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(axisX, py);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fillStyle = POINT;
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        var label = "(" + fmtNum(point[0]) + "; " + fmtNum(point[1]) + ")";
+        ctx.font = "10px 'Segoe UI', system-ui, sans-serif";
+        var tw = ctx.measureText(label).width;
+        var tx = px + 10;
+        var ty = py - 10;
+        roundRect(tx - 6, ty - 17, tw + 12, 21, 4);
+        ctx.fillStyle = "#fff1f2";
+        ctx.fill();
+        ctx.strokeStyle = "#fecdd3";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = POINT;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(label, tx, ty);
+      }
+    }
+
+    if (k !== null) {
+      var ft = formulaText(k, b);
+      ctx.font = "13px 'Segoe UI', system-ui, sans-serif";
+      var fw = ctx.measureText(ft).width;
+      var fx0 = left + 8;
+      var fy0 = top + 6;
+      roundRect(fx0 - 6, fy0 - 4, fw + 12, 25, 4);
+      ctx.fillStyle = "#eff6ff";
+      ctx.fill();
+      ctx.strokeStyle = "#dbeafe";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = TEXT;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(ft, fx0, fy0 + 9);
+    }
+
+    if (note) {
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = "12px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      var lines = note.split("\n");
+      var cx = left + plotW / 2;
+      var cy = top + plotH / 2;
+      for (var n = 0; n < lines.length; n++) {
+        ctx.fillText(lines[n], cx, cy - ((lines.length - 1) * 9) + n * 18);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ запуск
+
+  guardK(el.k);
+  guardB(el.b);
+
+  [el.k, el.b].forEach(function (input) {
+    input.addEventListener("input", function () {
+      if (applyTimer) clearTimeout(applyTimer);
+      applyTimer = setTimeout(function () {
+        applyTimer = null;
+        applyFormula(true);
+      }, 300);
+    });
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        applyNow();
+      }
+    });
+  });
+
+  [el.x, el.y].forEach(function (input) {
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        if (input === el.x) findY(); else findX();
+      }
+    });
+  });
+
+  el.btnY.addEventListener("click", findY);
+  el.btnX.addEventListener("click", findX);
+  el.btnK.addEventListener("click", findK);
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { draw(); }).observe(el.canvas.parentElement);
+  } else {
+    window.addEventListener("resize", draw);
+  }
+
+  applyNow();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

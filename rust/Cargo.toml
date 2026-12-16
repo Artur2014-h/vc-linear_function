@@ -1,0 +1,18 @@
+[package]
+name = "linear_function_gui"
+version = "0.1.0"
+edition = "2021"
+description = "Линейная функция y = kx + b: калькулятор и график"
+
+[[bin]]
+name = "linear_function"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "=0.38.1", default-features = false, features = [
+    "clipboard",
+    "default_fonts",
+    "glow",
+] }
+egui = "=0.38.1"
+winit = "=0.30.13"
